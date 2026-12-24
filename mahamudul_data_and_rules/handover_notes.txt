@@ -1,0 +1,100 @@
+SCAMSHIELD BD: NOTES FROM MEMBER 1 (DATA AND MESSAGE RULES)
+
+THE FILES
+train.csv               3,471 messages, for training only
+test.csv                870 messages, for testing only. Never train on it
+telegram_test.csv       2,034 Telegram posts, also for testing only
+own_test_messages.csv   our 50 own messages, also for testing only
+practice_messages.csv   120 messages that were used to improve the rules. Do not test on them
+text_cleaner.py         the cleaning function that everyone uses
+message_rules.py        the message rules. It needs text_cleaner.py in the same folder
+
+The columns in the data files are text, label, is_scam (1 = scam, 0 = safe) and source.
+source says where a message comes from: bangalabarta, financial_scams, everyday_sms or telegram.
+
+To use the files in Colab: open the shared ScamShield-BD folder in Google Drive, right-click it and
+choose Organize > Add shortcut > My Drive. Then this path works for you too:
+/content/drive/MyDrive/ScamShield-BD
+
+
+HOW TO USE THE RULES (MEMBERS 4, 5 AND 6)
+Put text_cleaner.py and message_rules.py in the Flask project folder. Then:
+
+from message_rules import check_message
+result = check_message("Apni lottery te 5 lakh taka jitechen")
+print(result["score"])       40
+print(result["label"])       suspicious
+print(result["reasons"])     a list of sentences to show the user
+print(result["scam_type"])   Fake prize
+
+scam_type is one more field than we first planned. The dashboard and the database need it.
+Count a scam type on the dashboard only when the final score is 30 or more. A safe message can also
+have a type, for example Link, because it has one weak sign.
+
+Sometimes only the ML model finds a scam. Then the rules may give no reasons, and scam_type is "none".
+In that case show this sentence to the user, and count the type as Other on the dashboard:
+Our ML model found that this message is similar to known scams.
+
+
+MEMBER 2 (ML MODEL)
+Start from 3_extra_data.ipynb. It already has a model that works: TF-IDF and logistic regression.
+1. Keep the token_pattern. The default setting cuts Bangla words at the vowel signs.
+2. Keep C = 10. We compared 1, 10 and 100 inside the training data. 10 had a better F1 than 1 at every
+   limit, and 100 was almost the same as 10.
+3. Clean every new message with clean_text before you give it to the model.
+4. Do not train on the Telegram posts. We tried it, and the model then marked friendly chat as scam.
+5. Worth trying: use small letter pieces instead of whole words, because people spell Banglish words in
+   many ways. In our test this caught 26 of the 50 practice scams and whole words caught 19, both with
+   7 false alarms:
+   TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4))
+6. A mistake to know: the model gives a high score to some real code messages, such as "Use OTP 482913
+   to verify your bKash account". Improve this if you have time.
+
+This saves the model. Put it in the last cell of your own copy of that notebook, in place of the code there:
+
+import joblib
+joblib.dump(final_model, f"{FOLDER}/scam_model.joblib")
+
+And this is predict(text) for the website. The website computer needs the same scikit-learn version as
+Colab. This shows the version: import sklearn; print(sklearn.__version__)
+
+import joblib
+from text_cleaner import clean_text
+
+model = joblib.load("scam_model.joblib")
+
+def predict(text):
+    return float(model.predict_proba([clean_text(text)])[0, 1])      # from 0 to 1
+
+
+MEMBER 6 (TESTING AND JOINING THE SCORES)
+Count a message as "caught" when its score is 30 or more (suspicious or dangerous).
+
+Treat ML scores below 50 as safe. We tested this inside the training data, together with the rules
+(592 scams, 2,879 safe messages):
+    ML limit 30: 578 scams caught, 152 false alarms
+    ML limit 50: 563 scams caught, 104 false alarms
+In code:
+
+from message_rules import check_message, get_label
+
+ml_score = 100 * predict(text)
+if ml_score < 50:
+    ml_score = 0
+rules = check_message(text)
+final_score = max(ml_score, rules["score"], link_score)      # link_score comes from Member 3's check_link
+final_label = get_label(final_score)
+
+Report every source on its own, not one accuracy for the whole test.csv. 558 of its 870 messages are
+everyday SMS, which are all safe, so one number for everything would look too good.
+These are the results of our simple model together with the rules. Yours should be close to them:
+    BangalaBarta:      81 of 87 scams caught, 8 of 123 false alarms
+    Financial scams:   57 of 61 scams caught, 3 of 41 false alarms
+    Everyday SMS:      22 of 558 false alarms
+    Telegram posts:    1,153 of 1,848 scams caught, 20 of 186 false alarms
+
+
+LICENCES
+BangalaBarta has the licence CC BY-NC-SA 4.0. Financial scams and BTTC have CC BY 4.0. We may use all
+three for our course, but we must cite them. train.csv and test.csv have BangalaBarta messages in them,
+so if anyone puts them on a public GitHub, name the three datasets and keep the licence CC BY-NC-SA 4.0.

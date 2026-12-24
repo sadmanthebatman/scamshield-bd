@@ -1,0 +1,19 @@
+Rule,Points,Scams matched,Safe messages matched
+PIN or OTP theft,60,41,1
+Betting or casino,40,46,1
+Fake prize,40,135,41
+Wrong-number money,40,0,1
+Fake job or investment,40,103,5
+Daily income offer,40,28,3
+Fake aid,40,13,0
+Easy loan offer,40,21,2
+Advance payment,40,6,0
+Asks for personal details,40,24,0
+Account threat,40,161,6
+Asks for money,40,7,15
+Fake bill or fine,40,8,0
+Pushes a link,40,109,0
+Urgency,10,155,223
+Personal phone number,10,122,46
+Link,10,191,716
+Moves the chat,10,77,3

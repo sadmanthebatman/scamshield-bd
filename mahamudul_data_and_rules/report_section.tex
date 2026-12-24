@@ -1,0 +1,169 @@
+\section{Dataset and Message Rules}
+
+\subsection{Datasets}
+Our main dataset is BangalaBarta \cite{bangalabarta}, a public dataset of 2,772 Bangla SMS messages with three labels: smishing, promotional and normal, 924 messages each. Our tool answers one question: is this message a scam? So smishing is the scam class, and the other two labels together are the safe class.
+
+BangalaBarta has almost no English messages, and after cleaning it has only 613 different safe messages. So we added messages from two more public datasets:
+\begin{itemize}
+\item \textit{Financial scams} \cite{financial}: 523 scam and normal messages, mostly in English.
+\item \textit{BTTC} \cite{bttc}: 10,283 Bangla messages from SMS and public Telegram channels. We use two groups of it. The normal and promotional SMS are our \textit{everyday SMS}. The Telegram posts, mostly adverts for betting and easy income, are only an extra test.
+\end{itemize}
+We left out the 280 SMS that BTTC calls spam. Most of them are ordinary adverts, login codes or public notices, not scams.
+
+One cleaning function puts every message in a standard form. It gives each Bangla letter a single Unicode code (NFC), changes Bangla digits to 0--9, changes English text to lower case, and removes invisible characters and extra spaces. Punctuation and links stay, because they help to recognize scams. The ML model and the rules use the same function on every new message.
+
+\subsection{Duplicate Messages}
+After cleaning, only 1,205 of the 2,772 BangalaBarta messages are different from each other, so 56.5\% of the rows are exact copies. One message appears 45 times. Table~\ref{tab:cleaning} shows how many messages remain after each step. First we removed three rows of one message that was labelled both scam and safe. Then we removed exact copies. Last, we removed near copies: messages that are at least 90\% alike when numbers are ignored. We measured this with the cosine similarity of TF-IDF vectors of three- and four-letter pieces.
+
+\begin{table}[htbp]
+\caption{BangalaBarta Messages Left After Each Cleaning Step}
+\label{tab:cleaning}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Step} & \textbf{Smishing} & \textbf{Promo.} & \textbf{Normal} & \textbf{Total} \\
+\hline
+In the file & 924 & 924 & 924 & 2,772 \\
+No mixed labels & 922 & 923 & 924 & 2,769 \\
+No exact copies & 520 & 245 & 439 & 1,204 \\
+No near copies & 436 & 213 & 400 & 1,049 \\
+\hline
+\end{tabular}
+\end{table}
+
+The other groups went through the same steps, and we also removed every message that is at least 90\% like a message we already had. BTTC hides phone numbers and links behind the letters XXXXX. We removed these letters, because a model could learn that they mean safe. Then we split each group 80/20, with the same share of each label in both parts. Table~\ref{tab:groups} shows the result: 3,471 training messages, of which 592 are scams.
+
+\begin{table}[htbp]
+\caption{The Four Groups of Messages}
+\label{tab:groups}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Group} & \textbf{In the} & \textbf{After} & \textbf{Scams} & \textbf{Train} & \textbf{Test} \\
+ & \textbf{file} & \textbf{cleaning} & & & \\
+\hline
+BangalaBarta & 2,772 & 1,049 & 436 & 839 & 210 \\
+Financial scams & 523 & 506 & 304 & 404 & 102 \\
+Everyday SMS & 7,404 & 2,786 & 0 & 2,228 & 558 \\
+Telegram posts & 2,599 & 2,034 & 1,848 & 0 & 2,034 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Effect of the Duplicates on Accuracy}
+If the same message is in both the training and the test part, the model has already seen the answer. This is called data leakage. To measure it, we trained the same model (TF-IDF with logistic regression, three labels, scikit-learn \cite{sklearn}) on 10 random 80/20 splits of BangalaBarta and took the average. With the copies, 74.5\% of the test messages were already in the training part, and the accuracy was 98.8\%. Without them it was 94.5\%.
+
+An earlier dataset by the same authors has 2,287 messages, and its page lists only 1,733 unique entries \cite{dataport}. A BERT and CNN model trained on that dataset reports 98.47\% accuracy \cite{hybrid}, and we found no mention of duplicate removal in that paper. So very high results on this data should be read with care, and duplicates should be removed before the data is split.
+
+\subsection{Message Rules}
+Jain and Gupta detected smishing messages with nine rules \cite{jain}. We follow the same idea for messages in Bangla, English and Banglish (Bangla written in English letters). Our function \texttt{check\_message(text)} returns a score from 0 to 100, a label, the scam type, and the reasons in plain words, so the user can see why a message was flagged.
+
+Every rule that matches adds its points to the score. The points follow the limits of the whole system, where 30 means suspicious and 60 means dangerous. Asking for a PIN or OTP is worth 60 points, because bKash never asks for these \cite{bkashtips}. A strong sign, such as a fake prize, is worth 40 points: one makes a message suspicious, and two make it dangerous. A weak sign, such as urgency or a link, is worth 10 points and only matters together with other signs. Table~\ref{tab:rules} lists all 18 rules.
+
+Each rule is a list of phrases. Some rules need two lists close together, for example \textit{PIN} and \textit{give} within nine words. We tried distances from 3 to 12 words on the training messages. Nine and ten were the best and almost the same, so we use nine. Four language problems needed special care:
+\begin{itemize}
+\item Real OTP messages say ``do not share your OTP''. We remove such safe phrases first, so they are not mistaken for a request.
+\item The Bangla word \textit{din} means both ``give'' and ``day''. We treat it as ``day'' when a number comes before it.
+\item The Bangla word \textit{pathao} means ``send'', but Pathao is also a well-known ride-sharing app. An earlier version of our rules marked its real code messages as dangerous. Now we treat the word as the company when it comes first in the message or next to words such as \textit{app} and \textit{OTP}.
+\item Bangla nouns take endings, so nouns match from the start of a word. Verbs must match the whole word, because \textit{pathan} (``send it'') and \textit{pathano hoyeche} (``it was sent'') mean different things.
+\end{itemize}
+
+\begin{table}[htbp]
+\caption{The Rules and How Many Training Messages They Match}
+\label{tab:rules}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Rule} & \textbf{Points} & \textbf{Scams} & \textbf{Safe} \\
+ & & \textbf{(of 592)} & \textbf{(of 2,879)} \\
+\hline
+PIN or OTP theft & 60 & 41 & 1 \\
+Betting or casino & 40 & 46 & 1 \\
+Fake prize & 40 & 135 & 41 \\
+Wrong-number money & 40 & 0 & 1 \\
+Fake job or investment & 40 & 103 & 5 \\
+Daily income offer & 40 & 28 & 3 \\
+Fake aid & 40 & 13 & 0 \\
+Easy loan offer & 40 & 21 & 2 \\
+Advance payment & 40 & 6 & 0 \\
+Asks for personal details & 40 & 24 & 0 \\
+Account threat & 40 & 161 & 6 \\
+Asks for money & 40 & 7 & 15 \\
+Fake bill or fine & 40 & 8 & 0 \\
+Pushes a link & 40 & 109 & 0 \\
+Urgency & 10 & 155 & 223 \\
+Personal phone number & 10 & 122 & 46 \\
+Link & 10 & 191 & 716 \\
+Moves the chat & 10 & 77 & 3 \\
+\hline
+\end{tabular}
+\end{table}
+
+We wrote three versions of the rules. Version 1 used only public warnings from bKash \cite{bkashtips}, \cite{bkashfraud} and newspapers \cite{tbs}, \cite{tribune}. Version 2 was improved with the training part of BangalaBarta and 100 practice messages that we wrote for this project, mostly to cover Banglish and English. The final version was improved with the training parts of the two new datasets and 20 more practice messages. Then we locked the rules. We tested them on messages that were never used to change them: the three test parts, the Telegram posts, and 50 messages that we wrote for this project from reported scam types.
+
+\subsection{Results of the Rules}
+A message counts as caught when its score is 30 or more. Table~\ref{tab:rulesresults} shows the results of the final rules.
+
+\begin{table}[htbp]
+\caption{Results of the Final Rules Alone}
+\label{tab:rulesresults}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Messages} & \textbf{Caught} & \textbf{False} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+ & & \textbf{alarms} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} \\
+\hline
+BangalaBarta & 73/87 & 7/123 & 91.2 & 83.9 & 87.4 \\
+Financial scams & 49/61 & 1/41 & 98.0 & 80.3 & 88.3 \\
+Everyday SMS & -- & 20/558 & -- & -- & -- \\
+Telegram posts & 1,035/1,848 & 15/186 & 98.6 & 56.0 & 71.4 \\
+\hline
+Own, all & 13/25 & 0/25 & 100.0 & 52.0 & 68.4 \\
+\quad Bangla & 5/9 & 0/9 & 100.0 & 55.6 & 71.4 \\
+\quad Banglish & 5/9 & 0/9 & 100.0 & 55.6 & 71.4 \\
+\quad English & 3/7 & 0/7 & 100.0 & 42.9 & 60.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+On the BangalaBarta test part, version 1 caught only 10 of the 87 scams. Version 2 and the final version caught 73, with 7 false alarms. On the Financial scams test part, version 2 caught 39 of 61 scams and the final version 49. The false alarms on everyday SMS went from 23 to 20 of 558. On our own messages, both versions caught 13 of 25 scams and gave no false alarm. So the new training messages helped only with wording like their own.
+
+\subsection{Effect of the Extra Data on the ML Model}
+A common way to test a model is to split one dataset into a training and a test part. Salman et al. warn that this can make a model look better than it is in real use, and recommend testing on a different dataset \cite{salman}. We did this for Bangla. The model is TF-IDF with logistic regression ($C=10$), and a message is flagged from an ML score of 50. We chose both values inside the training data with 5-fold cross-validation. Table~\ref{tab:extra} shows what changes when the model gets more training data.
+
+\begin{table}[htbp]
+\caption{The ML Model With More and More Training Data}
+\label{tab:extra}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Test messages (out of)} & \textbf{BB} & \textbf{+FS} & \textbf{+SMS} & \textbf{+Rules} \\
+\hline
+BangalaBarta, caught (87) & 82 & 81 & 75 & 81 \\
+\quad false alarms (123) & 3 & 2 & 2 & 8 \\
+Financial scams, caught (61) & 11 & 58 & 55 & 57 \\
+\quad false alarms (41) & 8 & 7 & 2 & 3 \\
+Everyday SMS & & & & \\
+\quad false alarms (558) & 63 & 69 & 2 & 22 \\
+Telegram, caught (1,848) & 1,162 & 1,176 & 520 & 1,153 \\
+\quad false alarms (186) & 15 & 18 & 6 & 20 \\
+\hline
+\multicolumn{5}{|l|}{BB: trained on BangalaBarta only. +FS: Financial scams added.} \\
+\multicolumn{5}{|l|}{+SMS: everyday SMS added. +Rules: that model with our rules.} \\
+\hline
+\end{tabular}
+\end{table}
+
+Trained on BangalaBarta only, the model gave 3 false alarms on the 123 safe messages of BangalaBarta (2.4\%), but 63 on the 558 everyday SMS (11.3\%). A test with one dataset hides this problem. The model also caught only 11 of 61 English scams, and 58 after we added the English messages. The everyday SMS then reduced the false alarms on such messages to 2 (0.4\%), but the model also caught fewer scams. The rules bring most of these back. Together, the model and the rules caught 81 of the 87 BangalaBarta scams and 57 of the 61 English scams, with false alarms on 22 of the 558 everyday SMS (3.9\%).
+
+We did not train on the Telegram posts. When we added half of them, the model flagged 32 of the 93 ordinary posts in the other half, instead of 3. It had learned that a friendly chat style means scam.
+
+\subsection{Limitations}
+Rules only find wording that they know. They missed, for example, a message that asked for ``the 6 digits you just received'' without using the word OTP. This is why the system also uses an ML model. The training data has almost no Banglish messages, so only the rules cover Banglish. Our own test messages were written for this project and are few, so they are a small check and not proof of real-world performance. The everyday SMS in the test part come from the same dataset as those in the training part, so those results may look better than real use.
+
+The labels are also open to question. BangalaBarta calls messages such as ``your son is in danger, send money quickly to this number'' normal, although bKash warns about people who pretend to be relatives and ask for money \cite{bkashfraud}. Of the 14 false alarms in its training part, 11 ask to send money to a phone number. BangalaBarta calls a paid quiz that promises a phone smishing, while BTTC calls 33 such adverts promotional and 20 spam. The Financial scams dataset is described as real messages, but a few contain words such as ``fake link'', so at least some were written for the dataset. We did not change any labels.

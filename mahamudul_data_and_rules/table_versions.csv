@@ -1,0 +1,9 @@
+Messages,"Scams caught, version 1","False alarms, version 1","Scams caught, version 2","False alarms, version 2","Scams caught, final","False alarms, final"
+BangalaBarta test part,10,5,73,7,73,7
+Financial scams test part,25,2,39,2,49,1
+Everyday SMS test part,0,3,0,23,0,20
+Telegram posts,103,2,1025,13,1035,15
+"Own messages, all",8,0,13,0,13,0
+"Own messages, Bangla",3,0,5,0,5,0
+"Own messages, Banglish",4,0,5,0,5,0
+"Own messages, English",1,0,3,0,3,0

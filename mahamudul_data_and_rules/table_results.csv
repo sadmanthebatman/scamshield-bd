@@ -1,0 +1,9 @@
+Messages,Scams,Scams caught,Safe,False alarms,False alarm rate (%),Precision (%),Recall (%),F1 (%)
+BangalaBarta test part,87,73,123,7,5.7,91.2,83.9,87.4
+Financial scams test part,61,49,41,1,2.4,98.0,80.3,88.3
+Everyday SMS test part,0,0,558,20,3.6,,,
+Telegram posts,1848,1035,186,15,8.1,98.6,56.0,71.4
+"Own messages, all",25,13,25,0,0.0,100.0,52.0,68.4
+"Own messages, Bangla",9,5,9,0,0.0,100.0,55.6,71.4
+"Own messages, Banglish",9,5,9,0,0.0,100.0,55.6,71.4
+"Own messages, English",7,3,7,0,0.0,100.0,42.9,60.0

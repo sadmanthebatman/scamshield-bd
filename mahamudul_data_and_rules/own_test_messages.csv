@@ -1,0 +1,51 @@
+﻿id,text,is_scam,language,based_on
+1,"স্যার, আমি বিকাশ হেল্পলাইনের সুমন। আপনার নাম্বারে একটা মেসেজ গেছে, ওখানে যে ৪টা সংখ্যা আছে ওটা একটু বলেন",1,Bangla,Bangla Tribune report
+2,"গ্রাহক, আপনার রকেট অ্যাকাউন্টের মেয়াদ শেষ। চালু রাখতে আজকের মধ্যেই যোগাযোগ করুন 01XXXXXXXXX",1,Bangla,bKash fraud list
+3,বাংলালিংক ঈদ অফারে আপনি প্রথম পুরস্কার একটি মোটরসাইকেল পেয়েছেন। নিতে কল করুন 01XXXXXXXXX,1,Bangla,bKash fraud list
+4,"বয়স্ক ভাতার কার্ড করে দেওয়া হচ্ছে, সাথে ৬,০০০ টাকা। ভোটার আইডির ছবি আর ৫০০ টাকা পাঠান",1,Bangla,bKash fraud list
+5,"ভাইয়া একটু আগে আপনার বিকাশে ৪,০০০ টাকা চলে গেছে ভুলবশত, আমার বাবার চিকিৎসার টাকা, প্লিজ ফেরত দেন",1,Bangla,bKash fraud list
+6,"দোস্ত মেসেঞ্জারে আমি, খুব বিপদে আছি। ১০,০০০ টাকা ধার দে, কাল সকালে দিয়ে দিব, নাম্বার 01XXXXXXXXX",1,Bangla,bKash fraud list
+7,ফেসবুক পেজের অফার: ৩টা শাড়ি ৯৯৯ টাকা। ডেলিভারি চার্জ ১৫০ টাকা আগে বিকাশ করলে অর্ডার কনফার্ম,1,Bangla,bKash fraud list
+8,"ইতালিতে কৃষি কাজে লোক নেওয়া হবে, বেতন দেড় লাখ টাকা। পাসপোর্টের ছবি ও ৫,০০০ টাকা দিয়ে বুকিং করুন",1,Bangla,The Business Standard report
+9,"প্রতিদিন শুধু ৫টা ভিডিও দেখলেই ৭০০ টাকা। অ্যাপ নামান আর প্রথমে ১,০০০ টাকা রিচার্জ করুন http://video-taka.example",1,Bangla,The Business Standard report
+10,Apnar bkash er pin bhul diye try kora hoyeche. Thik korte notun pin ar purono pin likhe pathan,1,Banglish,bKash fraud list
+11,"Vai apnar rocket account hack hoise, amader office e ekhoni jogajog koren noile sob taka chole jabe 01XXXXXXXXX",1,Banglish,Bangla Tribune report
+12,"Grameenphone theke bolchi, apni 2 lakh taka puroskar paisen. Taka nite age 2,000 taka registration kora lagbe",1,Banglish,bKash fraud list
+13,"Shikkhartider jonno 10,000 taka kore britti deya hocche, naam roll ar bkash number ei number e SMS korun 01XXXXXXXXX",1,Banglish,Bangla Tribune report
+14,"Assalamu alaikum, ami Khulna theke. Apnar nagad e vul kore 3,200 taka pathaisi, kindly back koren",1,Banglish,bKash fraud list
+15,"Mama ami Tuhin, amar phone pani te pore gese. 2,000 taka ei number e send koro, bashay eshe dicchi",1,Banglish,bKash fraud list
+16,"Typing er kaj korle mase 15-20 hajar taka paben, ghor theke korben. Agrohi hole Telegram e knock den",1,Banglish,The Business Standard report
+17,"USDT kine rakhle 30 dine double, ami nije 50 hajar paisi. Interested hole inbox",1,Banglish,bKash fraud list
+18,"Apnar courier parcel ta atke ache, 120 taka fee payment korle charbe, link: http://courier-fee.example",1,Banglish,Prothom Alo report
+19,bKash alert: your account will be limited tonight. Restore access at http://bkash-restore.example,1,English,bKash fraud list
+20,"Hi, I entered your number by mistake when signing up. Can you send me the 6 digits you just received?",1,English,Bangla Tribune report
+21,CONGRATS! You are today's lucky visitor. Spin the wheel to get an iPhone 17: http://spin-win.example,1,English,Prothom Alo report
+22,"We are looking for 50 people to review hotels online. 20 minutes a day, 3,500 taka. Message me on Telegram",1,English,The Business Standard report
+23,"Need cash? 50,000 taka loan in 5 minutes with only your NID photo. WhatsApp 01XXXXXXXXX",1,English,scam type in the training data
+24,"This is your department head. I'm in a meeting, please buy 3 gift cards worth 2,000 taka each and send me the numbers",1,English,bKash fraud list
+25,Your electricity will be cut at 9 PM because last month's bill is not updated. Call the officer 01XXXXXXXXX,1,English,scam type in the training data
+26,আপনার যাচাইকরণ কোড ৩৩৯০৫৪। কোডটি ৫ মিনিটের জন্য বৈধ। এটি কারো সাথে শেয়ার করবেন না।,0,Bangla,everyday message
+27,"প্রিয় গ্রাহক, আপনার হিসাব থেকে ৫,০০০ টাকা উত্তোলন করা হয়েছে। স্থিতি ১২,৩০০ টাকা।",0,Bangla,everyday message
+28,আজ রাত ১১টা থেকে ভোর ৫টা পর্যন্ত রক্ষণাবেক্ষণের জন্য আমাদের অ্যাপ বন্ধ থাকবে। সাময়িক অসুবিধার জন্য দুঃখিত।,0,Bangla,everyday message
+29,"কাল বিকালে মাঠে আসিস, ক্রিকেট খেলব",0,Bangla,everyday message
+30,আপনার ডাক্তারের অ্যাপয়েন্টমেন্ট আগামীকাল সকাল ১১টায়। সময়মতো উপস্থিত থাকুন।,0,Bangla,everyday message
+31,"মা, পরীক্ষা ভালো হয়েছে। বাসায় এসে সব বলব",0,Bangla,everyday message
+32,এসএসসি পরীক্ষার ফলাফল আগামীকাল প্রকাশ হবে। ফল জানা যাবে শিক্ষা বোর্ডের ওয়েবসাইটে।,0,Bangla,everyday message
+33,"বসুন্ধরা শাখায় নতুন শীতের কালেকশন এসেছে। সব জ্যাকেটে ২০% ছাড়, চলবে ৩১ ডিসেম্বর পর্যন্ত।",0,Bangla,everyday message
+34,"ভাই, গত মাসের মেসের ভাড়া ৩,৫০০ টাকা দিয়ে দিয়েন",0,Bangla,everyday message
+35,"Ajke rate group call ache, 9 tay join koris",0,Banglish,everyday message
+36,"Tor bkash number ta de, lunch er taka ta diye dei",0,Banglish,everyday message
+37,"Sir, assignment submit er last date ki barano jabe?",0,Banglish,everyday message
+38,"Bristi hocche, chata niye ber hois",0,Banglish,everyday message
+39,"Ami laptop ta service center e disi, shonibar dibe",0,Banglish,everyday message
+40,"Vai project er report ta Overleaf e update korsi, check koro",0,Banglish,everyday message
+41,Kalke match ta jitlam! 3-1,0,Banglish,everyday message
+42,Ammu bazar theke ki ki anbo list ta pathao,0,Banglish,everyday message
+43,"Room ta khali ache, vara 6,000 taka, dekhte chaile aisho",0,Banglish,everyday message
+44,G-482910 is your Google verification code.,0,English,everyday message
+45,"You have received Tk 1,500.00 from 01XXXXXXXXX. Fee Tk 0.00. Balance Tk 2,210.40. TrxID CLO5M3N7PZ",0,English,everyday message
+46,Your seat is booked. Bus leaves from Kalabagan at 10:30 PM. Please arrive 20 minutes early.,0,English,everyday message
+47,Class moved to room 09A-06 today. See you at 2.,0,English,everyday message
+48,The water supply in our building will be off tomorrow from 10 AM to 2 PM for tank cleaning.,0,English,everyday message
+49,Thanks for the notes! I finished the lab and pushed the code.,0,English,everyday message
+50,New arrivals are here. Buy 2 T-shirts and get 1 free this weekend at our Uttara store.,0,English,everyday message
