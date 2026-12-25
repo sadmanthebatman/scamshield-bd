@@ -1,0 +1,219 @@
+{
+ "sources": [
+  {
+   "key": "bangalabarta",
+   "name": "BangalaBarta",
+   "scams": 87,
+   "safe": 123,
+   "methods": {
+    "ml": {
+     "caught": 75,
+     "false_alarms": 2,
+     "recall": 86.2,
+     "precision": 97.4,
+     "false_alarm_rate": 1.6
+    },
+    "rules": {
+     "caught": 73,
+     "false_alarms": 7,
+     "recall": 83.9,
+     "precision": 91.2,
+     "false_alarm_rate": 5.7
+    },
+    "link": {
+     "caught": 35,
+     "false_alarms": 0,
+     "recall": 40.2,
+     "precision": 100.0,
+     "false_alarm_rate": 0.0
+    },
+    "ml_rules": {
+     "caught": 81,
+     "false_alarms": 8,
+     "recall": 93.1,
+     "precision": 91.0,
+     "false_alarm_rate": 6.5
+    },
+    "combined": {
+     "caught": 81,
+     "false_alarms": 8,
+     "recall": 93.1,
+     "precision": 91.0,
+     "false_alarm_rate": 6.5
+    }
+   }
+  },
+  {
+   "key": "financial_scams",
+   "name": "Financial scams",
+   "scams": 61,
+   "safe": 41,
+   "methods": {
+    "ml": {
+     "caught": 55,
+     "false_alarms": 2,
+     "recall": 90.2,
+     "precision": 96.5,
+     "false_alarm_rate": 4.9
+    },
+    "rules": {
+     "caught": 49,
+     "false_alarms": 1,
+     "recall": 80.3,
+     "precision": 98.0,
+     "false_alarm_rate": 2.4
+    },
+    "link": {
+     "caught": 0,
+     "false_alarms": 0,
+     "recall": 0.0,
+     "precision": null,
+     "false_alarm_rate": 0.0
+    },
+    "ml_rules": {
+     "caught": 57,
+     "false_alarms": 3,
+     "recall": 93.4,
+     "precision": 95.0,
+     "false_alarm_rate": 7.3
+    },
+    "combined": {
+     "caught": 57,
+     "false_alarms": 3,
+     "recall": 93.4,
+     "precision": 95.0,
+     "false_alarm_rate": 7.3
+    }
+   }
+  },
+  {
+   "key": "everyday_sms",
+   "name": "Everyday SMS",
+   "scams": 0,
+   "safe": 558,
+   "methods": {
+    "ml": {
+     "caught": 0,
+     "false_alarms": 2,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.4
+    },
+    "rules": {
+     "caught": 0,
+     "false_alarms": 20,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 3.6
+    },
+    "link": {
+     "caught": 0,
+     "false_alarms": 4,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 0.7
+    },
+    "ml_rules": {
+     "caught": 0,
+     "false_alarms": 22,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 3.9
+    },
+    "combined": {
+     "caught": 0,
+     "false_alarms": 24,
+     "recall": null,
+     "precision": null,
+     "false_alarm_rate": 4.3
+    }
+   }
+  },
+  {
+   "key": "telegram",
+   "name": "Telegram posts",
+   "scams": 1848,
+   "safe": 186,
+   "methods": {
+    "ml": {
+     "caught": 520,
+     "false_alarms": 6,
+     "recall": 28.1,
+     "precision": 98.9,
+     "false_alarm_rate": 3.2
+    },
+    "rules": {
+     "caught": 1035,
+     "false_alarms": 15,
+     "recall": 56.0,
+     "precision": 98.6,
+     "false_alarm_rate": 8.1
+    },
+    "link": {
+     "caught": 297,
+     "false_alarms": 0,
+     "recall": 16.1,
+     "precision": 100.0,
+     "false_alarm_rate": 0.0
+    },
+    "ml_rules": {
+     "caught": 1153,
+     "false_alarms": 20,
+     "recall": 62.4,
+     "precision": 98.3,
+     "false_alarm_rate": 10.8
+    },
+    "combined": {
+     "caught": 1217,
+     "false_alarms": 20,
+     "recall": 65.9,
+     "precision": 98.4,
+     "false_alarm_rate": 10.8
+    }
+   }
+  },
+  {
+   "key": "own",
+   "name": "Our own messages",
+   "scams": 25,
+   "safe": 25,
+   "methods": {
+    "ml": {
+     "caught": 6,
+     "false_alarms": 3,
+     "recall": 24.0,
+     "precision": 66.7,
+     "false_alarm_rate": 12.0
+    },
+    "rules": {
+     "caught": 13,
+     "false_alarms": 0,
+     "recall": 52.0,
+     "precision": 100.0,
+     "false_alarm_rate": 0.0
+    },
+    "link": {
+     "caught": 0,
+     "false_alarms": 0,
+     "recall": 0.0,
+     "precision": null,
+     "false_alarm_rate": 0.0
+    },
+    "ml_rules": {
+     "caught": 16,
+     "false_alarms": 3,
+     "recall": 64.0,
+     "precision": 84.2,
+     "false_alarm_rate": 12.0
+    },
+    "combined": {
+     "caught": 16,
+     "false_alarms": 3,
+     "recall": 64.0,
+     "precision": 84.2,
+     "false_alarm_rate": 12.0
+    }
+   }
+  }
+ ]
+}

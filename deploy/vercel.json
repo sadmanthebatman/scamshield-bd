@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "functions": { "api/index.py": { "excludeFiles": "{node_modules,.next,app,components,lib,public}/**" } },
+  "rewrites": [{ "source": "/api/:path*", "destination": "/api/index" }]
+}
