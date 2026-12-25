@@ -1,0 +1,64 @@
+# ScamShield BD — Machine Learning
+
+We compared Logistic Regression, Random Forest and XGBoost for scam message detection. **Logistic Regression** achieved the highest scam-class F1 score in five-fold cross-validation (89.9%). The website uses this model to estimate the probability that a message is a scam.
+
+## Run in Google Colab
+
+1. Open `ScamShield_BD_3_Models.ipynb` in [Google Colab](https://colab.research.google.com/) and select **Runtime → Run all**.
+2. When prompted, upload `ScamShield_BD_Preprocessed.zip` with the five files below at the top level.
+3. The last cell downloads `scam_model.joblib` and `ml_model.py`.
+
+`scamshield_bd_3_models.py` is the Python export of the notebook. It uses Colab for file uploads and downloads.
+
+| Input | Purpose |
+|---|---|
+| `train.csv` | 3,471 messages for training and cross-validation |
+| `test.csv` | 870 held-out SMS messages from three sources |
+| `telegram_test.csv` | 2,034 Telegram posts for testing on a different channel |
+| `own_test_messages.csv` | 50 team-written examples in Bangla, Banglish and English |
+| `text_cleaner.py` | Member 1’s shared cleaner for the team examples and new website messages |
+
+The public datasets are [BangalaBarta](https://doi.org/10.17632/jfkfbw3gzh.3), [Financial scams](https://doi.org/10.17632/znsk27yk3h.2) and [BTTC](https://doi.org/10.17632/5wrm959d6f.1).
+
+## Model selection
+
+All three classifiers use word-level TF-IDF. Member 1’s token pattern keeps Bangla vowel signs attached to words. Each validation fold learns its vocabulary and IDF weights from that fold’s training rows. The final models use all 3,471 training messages. The 2,954 test messages stay outside training and model selection.
+
+- **Logistic Regression** uses `C=10` and `max_iter=1000`.
+- **Random Forest** uses 120 trees.
+- **XGBoost** uses 200 boosting rounds, a maximum depth of 6 and a learning rate of 0.1.
+
+At a probability threshold of **0.50**, the five-fold predictions on the training set gave these results.
+
+| Model | Precision | Recall | F1 | Scams caught (of 592) | False alarms (of 2,879) |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression | 93.9% | 86.1% | **89.9%** | 510 | 33 |
+| Random Forest | 95.3% | 81.8% | 88.0% | 484 | 24 |
+| XGBoost | 89.6% | 78.7% | 83.8% | 466 | 54 |
+
+## Test accuracy by source
+
+These results measure the ML models alone. The notebook applies `clean_text()` to the 50 team messages in memory and leaves the original CSV unchanged.
+
+| Test source | Messages | Logistic Regression | Random Forest | XGBoost |
+|---|---:|---:|---:|---:|
+| BangalaBarta | 210 | 93.33% | 91.43% | 93.81% |
+| Financial scams | 102 | 92.16% | 94.12% | 85.29% |
+| Everyday SMS | 558 | 99.64% | 99.64% | 98.57% |
+| Telegram | 2,034 | 34.41% | 35.30% | 42.08% |
+| Team messages | 50 | 56.00% | 54.00% | 62.00% |
+
+The class balance differs sharply by source. All 558 everyday SMS are legitimate, so Logistic Regression’s 99.64% accuracy means two false alarms. On Telegram it detected only 520 of 1,848 posts labeled as scams. On the team examples it caught 6 of 25 scams. These gaps limit how confidently we can apply the SMS results to other settings.
+
+## Use the model on the website
+
+Keep `scam_model.joblib`, `ml_model.py` and `text_cleaner.py` in the same folder. Use the scikit-learn version recorded at the top of `ml_model.py`.
+
+```python
+from ml_model import predict
+
+probability = predict("কাল ক্লাস কয়টায়?")
+print(f"Scam probability: {probability:.1%}")
+```
+
+`predict(text)` returns a number from 0 to 1. The application combines this probability with the message rules and link checker separately.
