@@ -1,0 +1,92 @@
+diff --git a/backend/app/combine.py b/backend/app/combine.py
+index 9b5a11d..33b97f6 100644
+--- a/backend/app/combine.py
++++ b/backend/app/combine.py
+@@ -68,7 +68,7 @@ def check(text, ml=...):
+             or ("Risky link" if link_score >= FLAGGED else "Other")
+ 
+     report = make_report(text, {"score": score, "label": label})
+-    return {
++    result = {
+         "kind": kind, "score": score, "label": label,
+         "scam_type": scam_type, "decided_by": decided_by,
+         "ml": {"available": ml is not None, "used": probability is not None,
+@@ -84,3 +84,8 @@ def check(text, ml=...):
+                              for r in link["reasons"]] if link else []},
+         "report": report, "report_text": report_text(report),
+     }
++    # Shared API contract for clients that do not display individual scores.
++    result["reasons"] = list(dict.fromkeys(
++        reason for part in ("rules", "link", "ml") for reason in result[part]["reasons"]
++    ))
++    return result
+diff --git a/backend/evaluate.py b/backend/evaluate.py
+index 81a0bff..4fe7ee0 100644
+--- a/backend/evaluate.py
++++ b/backend/evaluate.py
+@@ -26,12 +26,13 @@ def read(name):
+ 
+ 
+ def measure(rows, score):
+-    tp = sum(score(r) >= 30 for r, scam in rows if scam)
+-    fp = sum(score(r) >= 30 for r, scam in rows if not scam)
++    tp = sum(score(r) >= combine.FLAGGED for r, scam in rows if scam)
++    fp = sum(score(r) >= combine.FLAGGED for r, scam in rows if not scam)
+     scams = sum(scam for _, scam in rows)
+     safe = len(rows) - scams
+     pct = lambda a, b: round(100 * a / b, 1) if b else None  # noqa: E731
+-    return {"caught": tp, "false_alarms": fp, "recall": pct(tp, scams),
++    return {"missed": scams - tp, "correct_safe": safe - fp,
++            "caught": tp, "false_alarms": fp, "recall": pct(tp, scams),
+             "precision": pct(tp, tp + fp) if scams else None, "false_alarm_rate": pct(fp, safe)}
+ 
+ 
+diff --git a/backend/tests/test_backend.py b/backend/tests/test_backend.py
+index 1042ebc..788ac27 100644
+--- a/backend/tests/test_backend.py
++++ b/backend/tests/test_backend.py
+@@ -116,3 +116,44 @@ def test_demo_rows_can_be_removed():
+     db.save(combine.check("hi", None))
+     db.add_rows([db.to_row(combine.check("hi", None), demo=True)])
+     assert db.stats(7)["demo"] == 1 and db.clear_demo() == 1 and db.stats(7)["total"] == 1
++
++@pytest.mark.parametrize("score,label", [(0,"safe"), (29,"safe"), (30,"suspicious"),
++                                         (59,"suspicious"), (60,"dangerous"), (100,"dangerous")])
++def test_boundary_through_dashboard(score, label, monkeypatch):
++    monkeypatch.setattr(combine, "model", None)
++    monkeypatch.setattr(combine, "check_message", lambda _: {
++        "score": score, "scam_type": None, "reasons": ["example"] if score else []})
++    result = client.post("/api/check", json={"text": "example"}).json()
++    assert (result["score"], result["label"]) == (score, label)
++    stats = client.get("/api/stats").json()
++    assert stats["labels"][label] == 1
++    assert stats["flagged"] == int(score >= 30)
++
++
++def test_mixed_input_and_fallback(monkeypatch):
++    text = "Send your PIN now http://bkash-verify.xyz"
++    for model in (combine.model, None):
++        monkeypatch.setattr(combine, "model", model)
++        r = client.post("/api/check", json={"text": text}).json()
++        assert r["ml"]["used"] == (model is not None)
++        assert r["rules"]["used"] and r["link"]["used"]
++        assert r["label"] == "dangerous"
++        assert r["reasons"] and set(r["reasons"]) == {
++            reason for part in ("ml", "rules", "link") for reason in r[part]["reasons"]}
++
++
++def test_metric_denominators():
++    from evaluate import measure
++    rows = [(30, True), (29, True), (60, False), (0, False), (20, False)]
++    assert measure(rows, lambda x: x) == {
++        "caught": 1, "missed": 1, "false_alarms": 1, "correct_safe": 2,
++        "precision": 50, "recall": 50, "false_alarm_rate": 33.3}
++
++
++def test_published_results():
++    sources = client.get("/api/results").json()["sources"]
++    assert len(sources) == 5
++    for source in sources:
++        for method in source["methods"].values():
++            assert method["caught"] + method["missed"] == source["scams"]
++            assert method["false_alarms"] + method["correct_safe"] == source["safe"]
