@@ -68,7 +68,7 @@ def check(text, ml=...):
             or ("Risky link" if link_score >= FLAGGED else "Other")
 
     report = make_report(text, {"score": score, "label": label})
-    return {
+    result = {
         "kind": kind, "score": score, "label": label,
         "scam_type": scam_type, "decided_by": decided_by,
         "ml": {"available": ml is not None, "used": probability is not None,
@@ -84,3 +84,8 @@ def check(text, ml=...):
                              for r in link["reasons"]] if link else []},
         "report": report, "report_text": report_text(report),
     }
+    # Shared API contract for clients that do not display individual scores.
+    result["reasons"] = list(dict.fromkeys(
+        reason for part in ("rules", "link", "ml") for reason in result[part]["reasons"]
+    ))
+    return result

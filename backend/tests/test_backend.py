@@ -116,3 +116,44 @@ def test_demo_rows_can_be_removed():
     db.save(combine.check("hi", None))
     db.add_rows([db.to_row(combine.check("hi", None), demo=True)])
     assert db.stats(7)["demo"] == 1 and db.clear_demo() == 1 and db.stats(7)["total"] == 1
+
+@pytest.mark.parametrize("score,label", [(0,"safe"), (29,"safe"), (30,"suspicious"),
+                                         (59,"suspicious"), (60,"dangerous"), (100,"dangerous")])
+def test_boundary_through_dashboard(score, label, monkeypatch):
+    monkeypatch.setattr(combine, "model", None)
+    monkeypatch.setattr(combine, "check_message", lambda _: {
+        "score": score, "scam_type": None, "reasons": ["example"] if score else []})
+    result = client.post("/api/check", json={"text": "example"}).json()
+    assert (result["score"], result["label"]) == (score, label)
+    stats = client.get("/api/stats").json()
+    assert stats["labels"][label] == 1
+    assert stats["flagged"] == int(score >= 30)
+
+
+def test_mixed_input_and_fallback(monkeypatch):
+    text = "Send your PIN now http://bkash-verify.xyz"
+    for model in (combine.model, None):
+        monkeypatch.setattr(combine, "model", model)
+        r = client.post("/api/check", json={"text": text}).json()
+        assert r["ml"]["used"] == (model is not None)
+        assert r["rules"]["used"] and r["link"]["used"]
+        assert r["label"] == "dangerous"
+        assert r["reasons"] and set(r["reasons"]) == {
+            reason for part in ("ml", "rules", "link") for reason in r[part]["reasons"]}
+
+
+def test_metric_denominators():
+    from evaluate import measure
+    rows = [(30, True), (29, True), (60, False), (0, False), (20, False)]
+    assert measure(rows, lambda x: x) == {
+        "caught": 1, "missed": 1, "false_alarms": 1, "correct_safe": 2,
+        "precision": 50, "recall": 50, "false_alarm_rate": 33.3}
+
+
+def test_published_results():
+    sources = client.get("/api/results").json()["sources"]
+    assert len(sources) == 5
+    for source in sources:
+        for method in source["methods"].values():
+            assert method["caught"] + method["missed"] == source["scams"]
+            assert method["false_alarms"] + method["correct_safe"] == source["safe"]

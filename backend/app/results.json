@@ -7,6 +7,8 @@
    "safe": 123,
    "methods": {
     "ml": {
+     "missed": 12,
+     "correct_safe": 121,
      "caught": 75,
      "false_alarms": 2,
      "recall": 86.2,
@@ -14,6 +16,8 @@
      "false_alarm_rate": 1.6
     },
     "rules": {
+     "missed": 14,
+     "correct_safe": 116,
      "caught": 73,
      "false_alarms": 7,
      "recall": 83.9,
@@ -21,6 +25,8 @@
      "false_alarm_rate": 5.7
     },
     "link": {
+     "missed": 52,
+     "correct_safe": 123,
      "caught": 35,
      "false_alarms": 0,
      "recall": 40.2,
@@ -28,6 +34,8 @@
      "false_alarm_rate": 0.0
     },
     "ml_rules": {
+     "missed": 6,
+     "correct_safe": 115,
      "caught": 81,
      "false_alarms": 8,
      "recall": 93.1,
@@ -35,6 +43,8 @@
      "false_alarm_rate": 6.5
     },
     "combined": {
+     "missed": 6,
+     "correct_safe": 115,
      "caught": 81,
      "false_alarms": 8,
      "recall": 93.1,
@@ -50,6 +60,8 @@
    "safe": 41,
    "methods": {
     "ml": {
+     "missed": 6,
+     "correct_safe": 39,
      "caught": 55,
      "false_alarms": 2,
      "recall": 90.2,
@@ -57,6 +69,8 @@
      "false_alarm_rate": 4.9
     },
     "rules": {
+     "missed": 12,
+     "correct_safe": 40,
      "caught": 49,
      "false_alarms": 1,
      "recall": 80.3,
@@ -64,6 +78,8 @@
      "false_alarm_rate": 2.4
     },
     "link": {
+     "missed": 61,
+     "correct_safe": 41,
      "caught": 0,
      "false_alarms": 0,
      "recall": 0.0,
@@ -71,6 +87,8 @@
      "false_alarm_rate": 0.0
     },
     "ml_rules": {
+     "missed": 4,
+     "correct_safe": 38,
      "caught": 57,
      "false_alarms": 3,
      "recall": 93.4,
@@ -78,6 +96,8 @@
      "false_alarm_rate": 7.3
     },
     "combined": {
+     "missed": 4,
+     "correct_safe": 38,
      "caught": 57,
      "false_alarms": 3,
      "recall": 93.4,
@@ -93,6 +113,8 @@
    "safe": 558,
    "methods": {
     "ml": {
+     "missed": 0,
+     "correct_safe": 556,
      "caught": 0,
      "false_alarms": 2,
      "recall": null,
@@ -100,6 +122,8 @@
      "false_alarm_rate": 0.4
     },
     "rules": {
+     "missed": 0,
+     "correct_safe": 538,
      "caught": 0,
      "false_alarms": 20,
      "recall": null,
@@ -107,6 +131,8 @@
      "false_alarm_rate": 3.6
     },
     "link": {
+     "missed": 0,
+     "correct_safe": 554,
      "caught": 0,
      "false_alarms": 4,
      "recall": null,
@@ -114,6 +140,8 @@
      "false_alarm_rate": 0.7
     },
     "ml_rules": {
+     "missed": 0,
+     "correct_safe": 536,
      "caught": 0,
      "false_alarms": 22,
      "recall": null,
@@ -121,6 +149,8 @@
      "false_alarm_rate": 3.9
     },
     "combined": {
+     "missed": 0,
+     "correct_safe": 534,
      "caught": 0,
      "false_alarms": 24,
      "recall": null,
@@ -136,6 +166,8 @@
    "safe": 186,
    "methods": {
     "ml": {
+     "missed": 1328,
+     "correct_safe": 180,
      "caught": 520,
      "false_alarms": 6,
      "recall": 28.1,
@@ -143,6 +175,8 @@
      "false_alarm_rate": 3.2
     },
     "rules": {
+     "missed": 813,
+     "correct_safe": 171,
      "caught": 1035,
      "false_alarms": 15,
      "recall": 56.0,
@@ -150,6 +184,8 @@
      "false_alarm_rate": 8.1
     },
     "link": {
+     "missed": 1551,
+     "correct_safe": 186,
      "caught": 297,
      "false_alarms": 0,
      "recall": 16.1,
@@ -157,6 +193,8 @@
      "false_alarm_rate": 0.0
     },
     "ml_rules": {
+     "missed": 695,
+     "correct_safe": 166,
      "caught": 1153,
      "false_alarms": 20,
      "recall": 62.4,
@@ -164,6 +202,8 @@
      "false_alarm_rate": 10.8
     },
     "combined": {
+     "missed": 631,
+     "correct_safe": 166,
      "caught": 1217,
      "false_alarms": 20,
      "recall": 65.9,
@@ -179,6 +219,8 @@
    "safe": 25,
    "methods": {
     "ml": {
+     "missed": 19,
+     "correct_safe": 22,
      "caught": 6,
      "false_alarms": 3,
      "recall": 24.0,
@@ -186,6 +228,8 @@
      "false_alarm_rate": 12.0
     },
     "rules": {
+     "missed": 12,
+     "correct_safe": 25,
      "caught": 13,
      "false_alarms": 0,
      "recall": 52.0,
@@ -193,6 +237,8 @@
      "false_alarm_rate": 0.0
     },
     "link": {
+     "missed": 25,
+     "correct_safe": 25,
      "caught": 0,
      "false_alarms": 0,
      "recall": 0.0,
@@ -200,6 +246,8 @@
      "false_alarm_rate": 0.0
     },
     "ml_rules": {
+     "missed": 9,
+     "correct_safe": 22,
      "caught": 16,
      "false_alarms": 3,
      "recall": 64.0,
@@ -207,6 +255,8 @@
      "false_alarm_rate": 12.0
     },
     "combined": {
+     "missed": 9,
+     "correct_safe": 22,
      "caught": 16,
      "false_alarms": 3,
      "recall": 64.0,

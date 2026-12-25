@@ -26,12 +26,13 @@ def read(name):
 
 
 def measure(rows, score):
-    tp = sum(score(r) >= 30 for r, scam in rows if scam)
-    fp = sum(score(r) >= 30 for r, scam in rows if not scam)
+    tp = sum(score(r) >= combine.FLAGGED for r, scam in rows if scam)
+    fp = sum(score(r) >= combine.FLAGGED for r, scam in rows if not scam)
     scams = sum(scam for _, scam in rows)
     safe = len(rows) - scams
     pct = lambda a, b: round(100 * a / b, 1) if b else None  # noqa: E731
-    return {"caught": tp, "false_alarms": fp, "recall": pct(tp, scams),
+    return {"missed": scams - tp, "correct_safe": safe - fp,
+            "caught": tp, "false_alarms": fp, "recall": pct(tp, scams),
             "precision": pct(tp, tp + fp) if scams else None, "false_alarm_rate": pct(fp, safe)}
 
 
