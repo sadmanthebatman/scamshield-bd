@@ -1,0 +1,504 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+% Starts the second row of authors
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}\hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}}
+\makeatother
+\renewcommand{\arraystretch}{1.12}
+\begin{document}
+
+\title{ScamShield BD: Finding Scam Messages and Links in Bangla, English and Banglish}
+
+\author{\IEEEauthorblockN{Badhon Nandi}
+\IEEEauthorblockA{\textit{Brac University}\\
+Dhaka, Bangladesh}
+\and
+\IEEEauthorblockN{Mahamudul Islam Shaikh}
+\IEEEauthorblockA{\textit{Brac University}\\
+Dhaka, Bangladesh}
+\and
+\IEEEauthorblockN{Mohammad Tohsin Mridha}
+\IEEEauthorblockA{\textit{Brac University}\\
+Dhaka, Bangladesh}
+\linebreakand
+\IEEEauthorblockN{Ratul Hasan Shuvo}
+\IEEEauthorblockA{\textit{Brac University}\\
+Dhaka, Bangladesh}
+\and
+\IEEEauthorblockN{Sadman Sakib Abir}
+\IEEEauthorblockA{\textit{Brac University}\\
+Dhaka, Bangladesh}
+\and
+\IEEEauthorblockN{Tanjima Mahmud}
+\IEEEauthorblockA{\textit{Brac University}\\
+Dhaka, Bangladesh}
+}
+
+\maketitle
+
+\begin{abstract}
+Many people in Bangladesh get scam messages on their phones. These messages ask for a PIN, promise a prize, or send a fake link. We made ScamShield BD, a website that checks a message or a link and tells the user if it looks safe, suspicious or dangerous. It works with Bangla, English and Banglish (Bangla written in English letters). The system has three parts: a machine learning (ML) model, a set of 18 message rules, and a link checker. Each part gives a score from 0 to 100, and the highest score decides the result. The website also shows the reasons in simple words. We cleaned three public datasets and found that 56.5\% of the rows in the main one were exact copies. We removed the copies before training. On test messages that were not used for training, the full system caught 81 of 87 Bangla scams and 57 of 61 scams from a mostly English dataset. It gave false alarms on 24 of 558 everyday messages. It was weaker on Telegram posts (65.9\% caught) and on 50 messages that we wrote ourselves (16 of 25 scams caught). The system never opens a link and never saves the message.
+\end{abstract}
+
+\begin{IEEEkeywords}
+smishing, scam detection, Bangla, Banglish, machine learning, phishing links, mobile banking
+\end{IEEEkeywords}
+
+\section{Introduction}
+Many people in Bangladesh use mobile money services such as bKash and Nagad. Scammers use this. They send a message that says ``your account is blocked'' or ``you won a prize''. Then they ask for a PIN or a one-time password (OTP), ask for money, or send a link to a fake page. bKash warns its users about these tricks \cite{bkashtips}, \cite{bkashfraud}, and newspapers have reported on them too \cite{tbs}, \cite{tribune}. A scam sent by SMS is often called \textit{smishing}.
+
+It is not easy to stop these messages in Bangladesh, for three reasons. First, people write in Bangla, in English, and in Banglish, which is Bangla written in English letters. Banglish has no fixed spelling. Second, there is not much public data in Bangla. Third, a tool that only says ``scam'' does not teach the user anything. People also need to know \textit{why} a message is bad and what to do next.
+
+We made ScamShield BD to help with this. The user pastes a message or a link into a website. The website gives a score from 0 to 100, a label, the reasons, and some advice. The main things we did are:
+\begin{itemize}
+\item We cleaned and joined three public datasets, and showed how copied messages and tests on only one dataset make results look too good.
+\item We wrote 18 message rules for Bangla, English and Banglish. Each rule gives a reason in plain words.
+\item We compared three ML models and picked one in a fair way, using only the training data.
+\item We made a link checker that reads a link as text and never opens it.
+\item We joined all parts in one working website, and tested each part alone and together on five groups of messages.
+\end{itemize}
+
+\section{Related Work}
+\textbf{Spam and scam SMS.} Almeida et al. made a well-known public set of English spam SMS and tested many ML models on it. A support vector machine gave the best result \cite{almeida}. Jain and Gupta used rules in place of a trained model. They found nine rules that can separate smishing messages from real ones \cite{jain}. Our message rules follow the same idea, but for the languages used in Bangladesh.
+
+\textbf{Bangla messages.} Tanbhir et al. joined a BERT model with a character-level neural network to sort Bangla SMS into normal, promotional and smishing. They report 98.47\% accuracy \cite{hybrid}. We use a newer dataset with the same three labels from two of the same authors \cite{bangalabarta}. In Section~\ref{sec:copies} we show why high numbers on this kind of data need care.
+
+\textbf{Testing on other data.} Salman et al. studied SMS scam detection systems and warned that the datasets used in past work are old \cite{salman}. A model can look good on one dataset and still fail in real life. This is why we test on five groups of messages and report each group alone.
+
+\textbf{Scam links.} Garera et al. showed that the text of a link alone can tell a lot about whether it is a phishing link \cite{garera}. Our link checker also uses only the text. This is safer, because the scam page is never opened.
+
+\section{System Design}
+\subsection{How a Check Works}
+Fig.~\ref{fig:system} shows the system. The same message goes to the ML model, the message rules and the link checker. Each one gives a score from 0 to 100. The final score is the highest of the three:
+\begin{equation}
+S = \max(S_{\mathrm{ML}},\; S_{\mathrm{rules}},\; S_{\mathrm{link}})
+\label{eq:max}
+\end{equation}
+The label comes from the final score $S$ in (\ref{eq:max}). A score of 0--29 is \textit{safe}, 30--59 is \textit{suspicious}, and 60--100 is \textit{dangerous}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8.5mm, text width=22mm, inner sep=2pt},
+  wide/.style={box, text width=36mm},
+  line/.style={-{Stealth[length=1.8mm]}, semithick}]
+\node[wide, text width=30mm] (msg) at (0.35,0) {\textbf{Message or link}\\pasted on the website};
+\node[box] (data) at (-3,0) {\textbf{Clean data}\\trains the model};
+\node[box] (ml) at (-3,-1.7) {\textbf{ML model}\\score};
+\node[box] (rules) at (0,-1.7) {\textbf{Message rules}\\score, reasons};
+\node[box] (link) at (3,-1.7) {\textbf{Link checker}\\score, reasons};
+\node[wide] (max) at (0,-3.4) {\textbf{Highest score decides}\\safe, suspicious, dangerous};
+\node[box, text width=26mm] (page) at (-2,-5) {\textbf{Result page}\\label, reasons, report};
+\node[box, text width=26mm] (dash) at (2,-5) {\textbf{Dashboard}\\counts only};
+\draw[line, dashed] (data) -- (ml);
+\draw[line] (msg.south -| rules.north) -- (rules.north);
+\draw[line] (msg.south) ++(0,-0.35) -| ([xshift=6mm]ml.north);
+\draw[line] (msg.south) ++(0,-0.35) -| (link.north);
+\draw[line] (ml.south) |- ([yshift=1.5mm]max.west);
+\draw[line] (rules) -- (max);
+\draw[line] (link.south) |- ([yshift=1.5mm]max.east);
+\draw[line] ([xshift=-8mm]max.south) -- ++(0,-0.35) -| (page.north);
+\draw[line] ([xshift=8mm]max.south) -- ++(0,-0.35) -| (dash.north);
+\end{tikzpicture}
+\caption{How ScamShield BD checks a message. The dashed line is done only once, when the model is trained.}
+\label{fig:system}
+\end{figure}
+
+We chose the highest score, not the average, for a simple reason. If one part is sure that a message is a scam, the other parts should not hide it. For example, a message with a fake link may use very normal words. With an average, the low scores of the other parts would pull the result down. The bad side is that a mistake by any one part also becomes a mistake of the whole system.
+
+There are two special cases:
+\begin{itemize}
+\item If the ML score is below 50, we count it as 0. We found this limit using the training data (Section~\ref{sec:ml}).
+\item If the user pastes only a link, only the link checker is used. The other two parts were made for messages.
+\end{itemize}
+
+\subsection{Website, Server and Database}
+The website is made with Next.js and has three pages: \textit{Check}, \textit{Dashboard} and \textit{Test results}. The server is made with FastAPI in Python. The website sends the text to the server, and the server sends back the scores, the reasons and the report.
+
+The model is trained with scikit-learn \cite{sklearn}. That library is large, so the server does not use it. We save the learned numbers of the model (9,080 words and their weights) in one file of about 560 KB, and the server does the same math with plain Python. An automatic test checks that both ways give the same score. A full check with all three parts took less than 1 ms per message on our laptop, without the network time.
+
+Fig.~\ref{fig:result} shows a result. This Bangla message says that the user's bKash account is closed and asks for the PIN. All three parts flagged it: the ML model gave 94, the rules 100 and the link checker 95.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{fig_result.png}}
+\caption{The result page for a Bangla scam message with a fake bKash link.}
+\label{fig:result}
+\end{figure}
+
+\subsection{Privacy}
+A scam message can have private details in it, so we save as little as we can. The database (SQLite) keeps only the time, the kind of input (message or link), the scores, the label, the scam type, which part decided, and a mark for demo data. It has no column for the message, the link or the phone number. An automatic test checks that the message text never gets into the database file.
+
+\subsection{Dashboard}
+The dashboard shows how many checks were safe, suspicious or dangerous, which scam types are most common, how the numbers change over time, and which part decided. Fig.~\ref{fig:dash} shows a part of it. To show how it looks when it is in use, we filled it with 170 demo checks. Their scores are real, but the dates are made up, and the page says this clearly. So Fig.~\ref{fig:dash} does not show real scam trends in Bangladesh.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.94\columnwidth]{fig_dashboard.png}}
+\caption{Part of the dashboard. It is filled with demo data, so the counts are not real trends.}
+\label{fig:dash}
+\end{figure}
+
+\section{Data}
+\subsection{Datasets}
+We used three public datasets:
+\begin{itemize}
+\item \textbf{BangalaBarta} \cite{bangalabarta} has 2,772 Bangla SMS. They have three labels: smishing, promotional and normal, with 924 messages each. Smishing is our \textit{scam} class. The other two are our \textit{safe} class.
+\item \textbf{Financial scams} \cite{financial} has 523 scam and normal messages, mostly in English.
+\item \textbf{BTTC} \cite{bttc} has 10,283 Bangla messages from SMS and public Telegram channels. We use its normal and promotional SMS as \textit{everyday SMS}, which are all safe. We use its Telegram posts only as an extra test. Most of these are ads for betting and easy income.
+\end{itemize}
+BangalaBarta has almost no English, and only 613 safe messages after cleaning, so we added the other two. We left out 280 SMS that BTTC calls spam, because most of them are normal ads, login codes or public notices, not scams.
+
+We also wrote 50 test messages in Bangla, Banglish and English: 25 scams, based on scam types from the news and from bKash, and 25 safe ones.
+
+\subsection{Cleaning}
+One cleaning function is used for all messages, in training and on the website. It gives each Bangla letter one standard Unicode form, changes Bangla digits to 0--9, makes English letters small, and removes hidden characters and extra spaces. We keep links and punctuation, which help to find scams.
+
+Then we removed copies. After cleaning, only 1,205 of the 2,772 BangalaBarta messages were different, so 56.5\% of the rows were exact copies. One message was there 45 times. We also removed three rows of one message that had two different labels, and all \textit{near copies}, which are messages that are at least 90\% alike when numbers are ignored. We measured this with TF-IDF on three- and four-letter pieces and cosine similarity. In the end, 1,049 BangalaBarta messages were left.
+
+The other groups went through the same steps, and we also removed messages at least 90\% like one we already had. BTTC hides phone numbers and links behind ``XXXXX''. We removed this, because the model could learn to trust it.
+
+We split each group into 80\% for training and 20\% for testing, with the same share of each label in both. Table~\ref{tab:groups} shows the result. The training part has 3,471 messages, and 592 of them are scams.
+
+\begin{table}[htbp]
+\caption{Messages Before and After Cleaning}
+\label{tab:groups}
+\centering
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Group} & \textbf{Before} & \textbf{After} & \textbf{Scams} & \textbf{Train} & \textbf{Test} \\
+\hline
+BangalaBarta & 2,772 & 1,049 & 436 & 839 & 210 \\
+Financial scams & 523 & 506 & 304 & 404 & 102 \\
+Everyday SMS & 7,404 & 2,786 & 0 & 2,228 & 558 \\
+Telegram posts & 2,599 & 2,034 & 1,848 & 0 & 2,034 \\
+Our own messages & 50 & 50 & 25 & 0 & 50 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Why Copies Are a Problem}\label{sec:copies}
+If the same message is in both the training part and the test part, the model has already seen the answer, and the test is too easy. To see how big this problem is, we trained the same simple model on BangalaBarta with and without the copies. We used the three original labels and took the average of 10 random splits. With the copies, 74.5\% of the test messages were also in the training part, and the accuracy was 98.8\%. Without the copies, it was 94.5\%. So a part of the high score came only from the copies. The 98.47\% in \cite{hybrid} may have the same problem: only 1,733 of its 2,287 messages are different \cite{dataport}, and we found no mention of removing copies. We suggest that others who use this data remove copies first.
+
+\section{Method}
+\subsection{Message Rules}
+There are 18 rules. Each rule has phrases in Bangla, English and Banglish (or a pattern, for links and phone numbers), a reason for the user and a scam type for the dashboard. Nine rules need two kinds of words close together: ``PIN'' alone is normal, but ``PIN'' and ``give'' within nine words is a request. We chose nine words with the training messages. When a rule matches, its points are added to the score, up to 100. Table~\ref{tab:rules} shows how often each one matched in the training data.
+
+\begin{table}[htbp]
+\caption{The 18 Rules and Their Matches in the Training Data}
+\label{tab:rules}
+\centering
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Rule} & \textbf{Points} & \textbf{Scams} & \textbf{Safe} \\
+ & & \textbf{(of 592)} & \textbf{(of 2,879)} \\
+\hline
+PIN or OTP theft & 60 & 41 & 1 \\
+\hline
+Account threat & 40 & 161 & 6 \\
+Fake prize & 40 & 135 & 41 \\
+Pushes a link & 40 & 109 & 0 \\
+Fake job or investment & 40 & 103 & 5 \\
+Betting or casino & 40 & 46 & 1 \\
+Daily income offer & 40 & 28 & 3 \\
+Asks for personal details & 40 & 24 & 0 \\
+Easy loan offer & 40 & 21 & 2 \\
+Fake aid & 40 & 13 & 0 \\
+Fake bill or fine & 40 & 8 & 0 \\
+Asks for money & 40 & 7 & 15 \\
+Advance payment & 40 & 6 & 0 \\
+Wrong-number money & 40 & 0 & 1 \\
+\hline
+Link & 10 & 191 & 716 \\
+Urgency & 10 & 155 & 223 \\
+Personal phone number & 10 & 122 & 46 \\
+Moves the chat & 10 & 77 & 3 \\
+\hline
+\end{tabular}
+\end{table}
+
+The points fit the limits of the labels. Asking for a PIN or OTP gives 60 points and is dangerous on its own, because bKash never asks for these \cite{bkashtips}. A strong sign, such as a fake prize, gives 40 points. One makes a message suspicious, and two make it dangerous. A weak sign, such as a link or urgent words, gives 10 points, because many safe messages have it.
+
+Some words needed special care:
+\begin{itemize}
+\item Real bank messages say ``do not share your OTP''. We remove such safe phrases before the rules run.
+\item The Bangla word \textit{din} can mean ``give'' or ``day''. After a number, we read it as ``day''.
+\item The word \textit{pathao} means ``send'', but Pathao is also a ride-sharing company. We check the words near it.
+\item Bangla nouns also match with an ending. Verbs must match fully, because \textit{pathan} (``send it'') and \textit{pathano hoyeche} (``it was sent'') are different.
+\end{itemize}
+
+We improved the rules using only the training messages and 120 practice messages that we wrote. Then we locked them before the final test. The first version used only public warnings from bKash and newspapers, and caught just 10 of the 87 scams in the BangalaBarta test part. After we read the training messages and added more phrases, the second version caught 73. The last version also learned from the training parts of the other two datasets. It still caught 73 there, and on the Financial scams test part it went from 39 to 49 of 61. So rules need real examples, not only general advice.
+
+\subsection{ML Model}\label{sec:ml}
+A computer cannot read words, so we first turn each message into numbers with TF-IDF. This gives a high number to a word that is common in one message but rare in the others. We changed the word pattern of the tool, because the default one cuts Bangla words at the vowel signs.
+
+We compared three models: Logistic Regression, Random Forest and XGBoost. To choose one, we used 5-fold cross-validation inside the training data. The data is cut into five parts, the model learns from four and is tested on the fifth, and this is done five times. We did not use the test messages to choose, because then the test would not be fair. Table~\ref{tab:cv} shows the results.
+
+\begin{table}[htbp]
+\caption{Choosing the Model With the Training Data}
+\label{tab:cv}
+\centering
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Model} & \textbf{Caught} & \textbf{False} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+ & \textbf{(of 592)} & \textbf{alarms} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} \\
+\hline
+Logistic Regression & \textbf{510} & 33 & 93.9 & \textbf{86.1} & \textbf{89.9} \\
+Random Forest & 484 & \textbf{24} & \textbf{95.3} & 81.8 & 88.0 \\
+XGBoost & 466 & 54 & 89.6 & 78.7 & 83.8 \\
+\hline
+\end{tabular}
+\end{table}
+
+Logistic Regression had the best F1, so the website uses it. It is also small and fast. We set its strength value $C$ to 10. We also used the training data to choose the ML limit. Together with the rules, a limit of 30 caught 578 of the 592 training scams with 152 false alarms. A limit of 50 caught 563 with 104 false alarms. We chose 50, because too many false alarms make people stop trusting a tool.
+
+\subsection{Link Checker}
+The link checker gives points for warning signs in the text of a link. Table~\ref{tab:link} shows the main ones. Points are added up to 100. If a message has more than one link, the riskiest one counts.
+
+\begin{table}[htbp]
+\caption{Main Warning Signs of the Link Checker}
+\label{tab:link}
+\centering
+\begin{tabular}{|p{5.9cm}|r|}
+\hline
+\textbf{Sign} & \textbf{Points} \\
+\hline
+Name of a known company, but not its site & 50 \\
+Company name with a small spelling change & 40 \\
+IP address in place of a site name & 40 \\
+``@'' sign that hides the real site & 40 \\
+Foreign letters that look like English letters & 40 \\
+Site name made only of bait words & 40 \\
+Downloads an Android app (APK) & 40 \\
+Free hosting, or a private chat or form & 30 \\
+Short link, random name, or ending such as .xyz & 20 \\
+Words such as ``verify'', or many extra parts & 15 \\
+No encryption (http), very long, or odd port & 10 \\
+\hline
+\end{tabular}
+\end{table}
+
+The most important step is to find the \textit{real} site. For example, \texttt{nagad.com.bd.login-secure.top} looks like Nagad at the start, but the real site is \texttt{login-secure.top}. Our tool finds this and gives the link 100 points. We also keep a list of official sites of mobile money services, phone companies and banks. The bank sites come from the list of Bangladesh Bank \cite{bb}. An official site gets a score of 0.
+
+\subsection{Threat Report}
+For each check, the system also makes a short report that the user can copy or download. It has:
+\begin{itemize}
+\item the links, changed so that nobody can open them by mistake (for example, \texttt{hxxp://bkash-verify[.]xyz}), and the phone numbers;
+\item codes from MITRE ATT\&CK \cite{mitre}, a public list of attack methods, such as T1660 for phishing;
+\item a SHA-256 code of the message, so that two reports of the same message can be matched;
+\item simple advice, such as ``do not share your PIN''.
+\end{itemize}
+
+\section{Results}
+\subsection{How We Tested}
+A message counts as \textit{caught} when its score is 30 or more. A \textit{false alarm} is a safe message with a score of 30 or more. \textit{Recall} is the share of scams that were caught. \textit{Precision} is the share of flagged messages that were really scams. F1 joins these two in one number.
+
+We do not give one accuracy for all messages together. The everyday SMS are all safe and the Telegram posts are mostly scams, so one number would hide what is going on.
+
+\subsection{Results of the Full System}
+Table~\ref{tab:final} shows the results of all three parts together. The system did well on the two groups that are like the training data, with an F1 of 92.0\% and 94.2\%. On everyday SMS, it gave a false alarm on 24 of 558 messages (4.3\%), and only 3 of them were marked dangerous.
+
+\begin{table}[htbp]
+\caption{Results of the Full System on the Test Messages}
+\label{tab:final}
+\centering
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Test group} & \textbf{Caught} & \textbf{False} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} \\
+ & & \textbf{alarms} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} \\
+\hline
+BangalaBarta & 81/87 & 8/123 & 91.0 & 93.1 & 92.0 \\
+Financial scams & 57/61 & 3/41 & 95.0 & 93.4 & 94.2 \\
+Everyday SMS & -- & 24/558 & -- & -- & -- \\
+Telegram posts & 1,217/1,848 & 20/186 & 98.4 & 65.9 & 78.9 \\
+Our own messages & 16/25 & 3/25 & 84.2 & 64.0 & 72.7 \\
+\hline
+\end{tabular}
+\end{table}
+
+The last two groups are harder, because their style is new to the model. The system caught about two of every three scams there. We think these two rows say more about real use than the first two.
+
+\subsection{What Each Part Adds}
+Fig.~\ref{fig:parts} shows the recall of each part alone, and Table~\ref{tab:fa} shows the false alarms. No single part is the best everywhere. The ML model is a little better than the rules on the two groups that are like its training data. On new kinds of messages, the rules are much better: they caught 56.0\% of the Telegram scams, and the model caught 28.1\%. Together they catch more than each one alone.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, width=\columnwidth, height=5.4cm, bar width=5.5pt,
+  ymin=0, ymax=108, ylabel={Scams caught (\%)},
+  symbolic x coords={BangalaBarta,Financial,Telegram,Own},
+  xtick=data, enlarge x limits=0.17, ymajorgrids, grid style={gray!25},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}},
+  every node near coord/.append style={font=\tiny, inner sep=1pt},
+  legend style={at={(0.5,-0.17)}, anchor=north, legend columns=4, draw=none, font=\footnotesize, /tikz/every even column/.append style={column sep=4pt}},
+  legend image code/.code={\draw[#1] (0cm,-0.08cm) rectangle (0.18cm,0.12cm);}]
+\addplot[draw=none, fill=blue!35] coordinates {(BangalaBarta,86.2) (Financial,90.2) (Telegram,28.1) (Own,24.0)};
+\addplot[draw=none, fill=orange!80] coordinates {(BangalaBarta,83.9) (Financial,80.3) (Telegram,56.0) (Own,52.0)};
+\addplot[draw=none, fill=gray!65] coordinates {(BangalaBarta,40.2) (Financial,0) (Telegram,16.1) (Own,0)};
+\addplot[draw=none, fill=blue!65!black] coordinates {(BangalaBarta,93.1) (Financial,93.4) (Telegram,65.9) (Own,64.0)};
+\legend{ML model, Rules, Link checker, All three}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of scams caught by each part alone and by all three together.}
+\label{fig:parts}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{False Alarms of Each Part}
+\label{tab:fa}
+\centering
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Test group (safe messages)} & \textbf{ML} & \textbf{Rules} & \textbf{Link} & \textbf{All} \\
+\hline
+BangalaBarta (123) & 2 & 7 & 0 & 8 \\
+Financial scams (41) & 2 & 1 & 0 & 3 \\
+Everyday SMS (558) & 2 & 20 & 4 & 24 \\
+Telegram posts (186) & 6 & 15 & 0 & 20 \\
+Our own messages (25) & 3 & 0 & 0 & 3 \\
+\hline
+\end{tabular}
+\end{table}
+
+This has a price. Most false alarms on everyday SMS come from the rules. The model alone gave only 2, and the full system gave 24.
+
+The link checker added 64 more caught scams in the Telegram posts, but none in the other groups, because the model or the rules had already caught those messages. It is still useful, since it is the only part that works when the user pastes just a link.
+
+\subsection{Results by Language}
+Table~\ref{tab:lang} splits the scams in our own messages by language. The ML model did not catch any of the 9 Banglish scams, because it has seen almost no Banglish in training. The rules caught 5 of them. This is the clearest reason to keep both parts. The numbers are small, so they only give a first idea.
+
+\begin{table}[htbp]
+\caption{Scams Caught in Our Own Messages, by Language}
+\label{tab:lang}
+\centering
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Language} & \textbf{Scams} & \textbf{ML} & \textbf{Rules} & \textbf{All parts} \\
+\hline
+Bangla & 9 & 2 & 5 & 6 \\
+Banglish & 9 & 0 & 5 & 5 \\
+English & 7 & 4 & 3 & 5 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Results of the Link Checker Alone}
+We also tested the link checker on links only. The fair test used 273 reported scam links from OpenPhish \cite{openphish} that were not used to make the rules, and 132 safe links. It flagged 129 of the 273 scam links (47\%) and gave 5 false alarms (4\%). On BangalaBarta messages with links, it flagged 182 of 268 scams (68\%) and none of the 142 safe ones. But we used this dataset to adjust the link rules, so the second result looks better than real use.
+
+So the link checker misses about half of new scam links. Many scam pages have a normal name that shows nothing in the text. This is why the website adds a note when an unknown link gets a low score. The label is \textit{safe}, but the note says that we only found no strong warning signs, and that this is not proof.
+
+\subsection{Effect of More Training Data}
+Table~\ref{tab:extra} shows how the ML model alone changed when we gave it more data. Trained only on BangalaBarta, it caught 11 of 61 scams in the Financial scams group, and gave false alarms on 63 of 558 everyday SMS. Its results on BangalaBarta itself looked very good, so a test on one dataset would have hidden both problems. With the two other groups, it caught 55 of 61, and gave only 2 false alarms on everyday SMS. But it also became more careful, and it caught fewer Telegram scams. The rules bring many of these back. When we also trained on half of the Telegram posts, the model flagged 32 of the 93 safe posts in the other half, up from 3. It had learned that a friendly chat style means scam, so we use these posts only for testing.
+
+\begin{table}[htbp]
+\caption{The ML Model Alone With More Training Data}
+\label{tab:extra}
+\centering
+\begin{tabular}{|l|r|r|r|}
+\hline
+\textbf{Test result} & \textbf{BB} & \textbf{+FS} & \textbf{+SMS} \\
+\hline
+BangalaBarta: caught (of 87) & 82 & 81 & 75 \\
+Financial scams: caught (of 61) & 11 & 58 & 55 \\
+Telegram: caught (of 1,848) & 1,162 & 1,176 & 520 \\
+Everyday SMS: false alarms (of 558) & 63 & 69 & 2 \\
+\hline
+\multicolumn{4}{|l|}{BB: BangalaBarta only. +FS: Financial scams added.} \\
+\multicolumn{4}{|l|}{+SMS: everyday SMS added (the model we use).} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Example Checks}
+Table~\ref{tab:examples} shows six real outputs of the system. The first four are correct. The last two are mistakes, and we talk about them in the next section.
+
+\begin{table}[htbp]
+\caption{Example Checks (Scores of Each Part and the Final Score)}
+\label{tab:examples}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{4.35cm}|r|r|r|r|}
+\hline
+\textbf{Input} & \textbf{ML} & \textbf{Rules} & \textbf{Link} & \textbf{Final} \\
+\hline
+Real code message: ``Do not share your OTP or PIN with anyone'' & 0 & 0 & 0 & 0 \\
+\hline
+Banglish: you won 5 lakh taka in a lottery, call now & 0 & 60 & 0 & 60 \\
+\hline
+\raggedright Link: \texttt{nagad.com.bd.login-\allowbreak secure.top/pin} & -- & -- & 100 & 100 \\
+\hline
+Link: \texttt{www.bkash.com} & -- & -- & 0 & 0 \\
+\hline
+Banglish scam: pay 120 taka to get your parcel (missed) & 0 & 10 & 0 & 10 \\
+\hline
+Real code message: ``Use OTP 482913 to verify your bKash account'' (false alarm) & 93 & 0 & 0 & 93 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+\subsection{Mistakes We Found}
+We read the mistakes on our own 50 messages. The system missed 9 scams. In 8 of them the rules found only weak signs, so the score was 10 or 20. One example is a Banglish message about a parcel that is held until a small fee is paid. The other one asked for ``the 4 digits'' in a message, without using the word OTP, and got a score of 0.
+
+The three false alarms all came from the ML model. One was a shop ad with a ``buy 2, get 1 free'' offer. Another was a short note about a class room change. The model looks at words one by one and does not understand the meaning. It can also be wrong on a real code message. ``Use OTP 482913 to verify your bKash account'' gets 93 from the model, although it asks for nothing.
+
+\subsection{Checking the Code}
+We also wrote automatic tests for the code. There are 23 test cases for the server and 60 for the link checker and the threat report, and all of them pass. They check, for example, that the highest score wins, that an official link is safe, that bad input gives a clear error, and that the site still works with the rules and the link checker if the model file is missing.
+
+\subsection{Limits}
+Our work has some limits:
+\begin{itemize}
+\item The training data has almost no Banglish, so mostly the rules cover it.
+\item Our own test set is small. One scam more or less changes the recall by 4 points. We also wrote these messages ourselves, so they are not proof of how the tool works in real life.
+\item The everyday SMS for training and testing come from the same dataset, so that result may look better than real use.
+\item Some labels in the datasets are open to question. For example, BangalaBarta calls some messages normal even when they ask the reader to send money fast to help a family member. We did not change any label. A few Financial scams messages contain words such as ``fake link'', so at least some were written for the dataset.
+\item Scammers can change their words. The rules and the model must be updated from time to time.
+\item We did not test the website with real users.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+We made ScamShield BD, a website that checks messages and links in Bangla, English and Banglish. It joins an ML model, 18 message rules and a link checker, and the highest score decides. It caught 93\% of the scams in two test groups that are like the training data, and about 65\% in two harder groups. It gave false alarms on 4.3\% of everyday SMS. The rules and the model help each other: the model is good with messages like those it has seen, and the rules are better with new ones. The tool tells the user why a message is risky, and it does not save the message.
+
+We also learned that the data matters as much as the model. More than half of the main dataset was copies, and a model trained on one dataset did badly on another.
+
+In the future, we want to collect more real Banglish messages. We also want to train the model on small groups of letters in place of full words, because Banglish spelling changes a lot. In an early try on our practice messages, this caught 26 of 50 scams, and full words caught 19, with the same number of false alarms. We also plan to make a Telegram bot, so that people can check a message without leaving their chat app, and to test the tool with real users.
+
+\begin{thebibliography}{00}
+\bibitem{bkashtips} bKash Limited, ``Security tips.'' Accessed: Dec. 24, 2026. [Online]. Available: \url{https://www.bkash.com/en/page/security-tips}
+\bibitem{bkashfraud} bKash Limited, ``Avoid fraud.'' Accessed: Dec. 24, 2026. [Online]. Available: \url{https://www.bkash.com/en/help/avoid-fraud}
+\bibitem{tbs} M. H. Marof, ``Rise in work-from-home job scams in Bangladesh: What you need to know,'' \textit{The Business Standard}, Sep. 22, 2023. [Online]. Available: \url{https://www.tbsnews.net/bangladesh/crime/rise-work-home-job-scams-bangladesh-what-you-need-know-705162}
+\bibitem{tribune} ``Told on the phone that you have won a prize? Your bKash or Nagad account could be emptied'' (in Bangla), \textit{Bangla Tribune}, May 10, 2026. [Online]. Available: \url{https://www.banglatribune.com/business/news/945945/}
+\bibitem{almeida} T. A. Almeida, J. M. G\'omez Hidalgo, and A. Yamakami, ``Contributions to the study of SMS spam filtering: New collection and results,'' in \textit{Proc. ACM Symp. Document Eng.}, 2011, pp. 259--262, doi: 10.1145/2034691.2034742.
+\bibitem{jain} A. K. Jain and B. B. Gupta, ``Rule-based framework for detection of smishing messages in mobile environment,'' \textit{Procedia Comput. Sci.}, vol. 125, pp. 617--623, 2018, doi: 10.1016/j.procs.2017.12.079.
+\bibitem{hybrid} G. Tanbhir, M. F. Shahriyar, K. Shahed, A. M. R. Chy, and M. A. Adnan, ``Hybrid machine learning model for detecting Bangla smishing text using BERT and character-level CNN,'' arXiv:2502.01518, Feb. 2025.
+\bibitem{bangalabarta} M. F. Shahriyar and G. Tanbhir, ``Bangalabarta: A Spam / Smishing SMS Dataset Bangla,'' Mendeley Data, V3, Jun. 2026, doi: 10.17632/jfkfbw3gzh.3.
+\bibitem{salman} M. Salman, M. Ikram, and M. A. Kaafar, ``An empirical analysis of SMS scam detection systems,'' arXiv:2210.10451, Oct. 2022.
+\bibitem{garera} S. Garera, N. Provos, M. Chew, and A. D. Rubin, ``A framework for detection and measurement of phishing attacks,'' in \textit{Proc. ACM Workshop Recurring Malcode}, 2007, pp. 1--8.
+\bibitem{sklearn} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{financial} A. R. Ahmed and G. F. Islam, ``Financial scams detection dataset,'' Mendeley Data, V2, Oct. 2025, doi: 10.17632/znsk27yk3h.2.
+\bibitem{bttc} L. Tahmid, I. Abedin, K. Ahmed, Z. Hassan Chowdhury, and B. Sultana, ``BTTC -- A Bangla tri-class text corpus for spam, ham, and promotional messages,'' Mendeley Data, V1, Mar. 2026, doi: 10.17632/5wrm959d6f.1.
+\bibitem{dataport} G. Tanbhir and M. F. Shahriyar, ``Bangla SMS Dataset for Smishing Detection,'' IEEE Dataport, Aug. 2024, doi: 10.21227/vxz9-ak04.
+\bibitem{bb} Bangladesh Bank, ``Scheduled banks.'' [Online]. Available: \url{https://www.bb.org.bd/en/index.php/links/links/9}
+\bibitem{mitre} The MITRE Corporation, ``MITRE ATT\&CK.'' [Online]. Available: \url{https://attack.mitre.org}
+\bibitem{openphish} OpenPhish, ``Phishing intelligence.'' [Online]. Available: \url{https://openphish.com}
+\end{thebibliography}
+
+\end{document}
